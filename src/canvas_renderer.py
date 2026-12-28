@@ -38,8 +38,12 @@ def save_artwork(ink_mask: NDArray[np.uint8], output_dir: Path) -> Path:
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     path = output_dir / f"vrpaint_{timestamp}.png"
 
-    # White ink on black, exactly as the canvas looks on screen.
-    if not cv2.imwrite(str(path), ink_mask):
+    # White everywhere; the ink mask becomes the transparency (alpha) channel.
+    height, width = ink_mask.shape
+    artwork = np.full((height, width, 4), 255, dtype=np.uint8)
+    artwork[..., 3] = ink_mask
+
+    if not cv2.imwrite(str(path), artwork):
         raise OSError(f"Could not write {path}")
 
     return path
