@@ -7,7 +7,6 @@ from src.hand_tracker import create_landmarker, detect_landmarks
 from src.config import INDEX_TIP, THUMB_TIP
 from src.gesture_detector import PinchDetector
 from src.drawing_engine import DrawingEngine
-from src.canvas_renderer import compose_views
 from src.canvas_renderer import compose_views, save_artwork
 
 CAMERA_INDEX = 0
@@ -16,6 +15,12 @@ MODEL_PATH = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
 WINDOW_NAME = "VRPaint - Hand Tracking"
 
+
+def window_is_open() -> bool:
+    try:
+        return cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) >= 1
+    except cv2.error:  # Qt raises this once the last window has been closed.
+        return False
 
 
 def main() -> int:
@@ -65,10 +70,14 @@ def main() -> int:
                     wait_for_release = False
 
                 drawing_enabled = pinch.drawing and not wait_for_release
-                drawing.update(pinch.midpoint if drawing_enabled else None)
+                if not drawing_enabled:
+                    drawing.update(None)
+                elif pinch.midpoint is not None:
+                    drawing.update(pinch.midpoint)
+                # Otherwise the hand was lost for a moment: keep the stroke open.
                 drawing.overlay(mirrored)
 
-                for index, (x, y) in enumerate(landmarks):
+                for index, (x, y) in enumerate(landmarks if show_landmarks else []):
                     pixel_x = min(width - 1, max(0, int(x * width)))
                     pixel_y = min(height - 1, max(0, int(y * height)))
                     is_fingertip = index in (THUMB_TIP, INDEX_TIP)
@@ -78,18 +87,18 @@ def main() -> int:
                         mirrored, (pixel_x, pixel_y),
                         6 if is_fingertip else 3, color, -1, cv2.LINE_AA,
                     )
-                label = "DRAWING" if pinch.drawing else "IDLE"
+                label = "DRAWING" if drawing_enabled else "IDLE"
                 if pinch.ratio is not None:
                     label += f"  gap: {pinch.ratio:.2f}"
 
-                status_color = (0, 220, 0) if pinch.drawing else (240, 240, 240)
+                status_color = (0, 220, 0) if drawing_enabled else (240, 240, 240)
                 cv2.putText(
                     mirrored, label, (12, 28),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.65, status_color, 2, cv2.LINE_AA,
                 )
                 if pinch.midpoint is not None:
                     x, y = pinch.midpoint
-                    cursor_color = (0, 220, 0) if pinch.drawing else (230, 230, 230)
+                    cursor_color = (0, 220, 0) if drawing_enabled else (230, 230, 230)
                     cv2.circle(
                         mirrored, (round(x), round(y)),
                         7, cursor_color, 2, cv2.LINE_AA,
@@ -100,6 +109,8 @@ def main() -> int:
                 key = chr(cv2.waitKey(1) & 0xFF).lower()
 
                 if key in ("q", "\x1b"):
+                    return 0
+                if not window_is_open():
                     return 0
                 if key == "c":
                     drawing.clear()

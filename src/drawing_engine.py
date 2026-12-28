@@ -16,6 +16,7 @@ def to_pixel(point: Point) -> tuple[int, int]:
 class DrawingEngine:
     def __init__(self, width: int, height: int) -> None:
         self.strokes: list[list[Point]] = []
+        self._cleared: list[list[list[Point]]] = []
         self._active_stroke: list[Point] | None = None
         self._ink = np.zeros((height, width), dtype=np.uint8)
 
@@ -59,15 +60,20 @@ class DrawingEngine:
 
     def clear(self) -> None:
         self._active_stroke = None
-        self.strokes.clear()
+        if self.strokes:
+            self._cleared.append(self.strokes)
+            self.strokes = []
         self._ink.fill(0)
 
     def undo(self) -> None:
-        if not self.strokes:
+        if self.strokes:
+            self.strokes.pop()
+        elif self._cleared:
+            self.strokes = self._cleared.pop()
+        else:
             return
 
         self._active_stroke = None
-        self.strokes.pop()
         self._ink.fill(0)
 
         for stroke in self.strokes:
