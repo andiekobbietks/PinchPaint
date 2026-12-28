@@ -64,4 +64,12 @@ if [[ ! -r $DEVICE || ! -w $DEVICE ]]; then
     sudo chmod a+rw "$DEVICE"
 fi
 
+# Many webcams halve their frame rate in dim light. Ask for a steady rate instead.
+# The setting has two names, and some cameras do not have it at all.
+if command -v v4l2-ctl > /dev/null; then
+    v4l2-ctl -d "$DEVICE" --set-ctrl=exposure_dynamic_framerate=0 > /dev/null 2>&1 ||
+        v4l2-ctl -d "$DEVICE" --set-ctrl=exposure_auto_priority=0 > /dev/null 2>&1 ||
+        echo "Note: this camera has no steady frame rate setting; use good lighting."
+fi
+
 .venv/bin/python main.py
