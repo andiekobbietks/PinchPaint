@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start VRPaint from WSL: attach the webcam, run the app, then return the webcam
-# to Windows. If the wrong camera is chosen, set its BUSID: VRPAINT_BUSID=2-6 ./run.sh
+# Start PinchPaint from WSL: attach the webcam, run the app, then return the webcam
+# to Windows. If the wrong camera is chosen, set its BUSID: PINCHPAINT_BUSID=2-6 ./run.sh
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -26,13 +26,13 @@ attach_camera() {
 
     local devices line busid
     devices=$("$usbipd" list | tr -d '\r' | grep -E '^[0-9]+-[0-9]+' || true)
-    if [[ -n ${VRPAINT_BUSID:-} ]]; then
-        line=$(awk -v id="$VRPAINT_BUSID" '$1 == id' <<< "$devices")
+    if [[ -n ${PINCHPAINT_BUSID:-} ]]; then
+        line=$(awk -v id="$PINCHPAINT_BUSID" '$1 == id' <<< "$devices")
     else
         line=$(grep -iE 'camera|webcam|usb video' <<< "$devices" | head -n 1 || true)
     fi
     if [[ -z $line ]]; then
-        fail "Could not find the camera. Windows lists these devices:"$'\n'"$devices"$'\n'"Choose one with: VRPAINT_BUSID=<BUSID> ./run.sh"
+        fail "Could not find the camera. Windows lists these devices:"$'\n'"$devices"$'\n'"Choose one with: PINCHPAINT_BUSID=<BUSID> ./run.sh"
     fi
     busid=${line%% *}
 

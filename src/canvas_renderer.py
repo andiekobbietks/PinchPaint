@@ -36,7 +36,7 @@ def compose_views(
 def save_artwork(ink_mask: NDArray[np.uint8], output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    path = output_dir / f"vrpaint_{timestamp}.png"
+    path = output_dir / f"pinchpaint_{timestamp}.png"
 
     # White everywhere; the ink mask becomes the transparency (alpha) channel.
     height, width = ink_mask.shape
