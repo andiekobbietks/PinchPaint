@@ -14,7 +14,7 @@ CAMERA_INDEX = 0
 CAMERA_WIDTH, CAMERA_HEIGHT = 640, 480
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
-WINDOW_NAME = "VRPaint - Hand Tracking"
+WINDOW_NAME = "PinchPaint"
 
 
 def window_is_open() -> bool:
