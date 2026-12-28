@@ -7,6 +7,7 @@ from src.hand_tracker import create_landmarker, detect_landmarks
 from src.config import INDEX_TIP, THUMB_TIP
 from src.gesture_detector import PinchDetector
 from src.drawing_engine import DrawingEngine
+from src.frame_timer import FrameTimer
 from src.canvas_renderer import compose_views, save_artwork
 
 CAMERA_INDEX = 0
@@ -29,6 +30,7 @@ def main() -> int:
         return 1
 
     camera = cv2.VideoCapture(CAMERA_INDEX, cv2.CAP_V4L2)
+    timer: FrameTimer | None = None
 
     try:
         if not camera.isOpened():
@@ -50,17 +52,20 @@ def main() -> int:
             cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO | cv2.WINDOW_GUI_NORMAL,
         )
         with create_landmarker(MODEL_PATH) as landmarker:
+            timer = FrameTimer()
             while True:
                 ok, frame = camera.read()
                 if not ok or frame is None:
                     print("The camera opened but did not return a frame.")
                     return 1
+                timer.mark("camera")
 
                 timestamp_ms = max(monotonic_ns() // 1_000_000, last_timestamp_ms + 1)
                 last_timestamp_ms = timestamp_ms
 
                 mirrored = cv2.flip(frame, 1)
                 landmarks = detect_landmarks(landmarker, mirrored, timestamp_ms)
+                timer.mark("hand model")
                 height, width = mirrored.shape[:2]
                 pinch = pinch_detector.update(landmarks, width, height)
                 if drawing is None:
@@ -90,6 +95,8 @@ def main() -> int:
                 label = "DRAWING" if drawing_enabled else "IDLE"
                 if pinch.ratio is not None:
                     label += f"  gap: {pinch.ratio:.2f}"
+                if show_landmarks:
+                    label += f"  FPS: {timer.fps:.0f}"
 
                 status_color = (0, 220, 0) if drawing_enabled else (240, 240, 240)
                 cv2.putText(
@@ -104,9 +111,13 @@ def main() -> int:
                         7, cursor_color, 2, cv2.LINE_AA,
                     )
 
+                timer.mark("drawing")
                 display = compose_views(mirrored, drawing.ink_mask)
+                timer.mark("two panels")
                 cv2.imshow(WINDOW_NAME, display)
                 key = chr(cv2.waitKey(1) & 0xFF).lower()
+                timer.mark("window")
+                timer.end_frame()
 
                 if key in ("q", "\x1b"):
                     return 0
@@ -129,6 +140,8 @@ def main() -> int:
     finally:
         camera.release()
         cv2.destroyAllWindows()
+        if timer is not None:
+            print(timer.summary())
 
 
 if __name__ == "__main__":
