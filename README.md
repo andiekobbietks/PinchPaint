@@ -4,9 +4,7 @@ Draw in the air with your hand. Pinch your thumb and index finger to paint, and 
 
 PinchPaint tracks your hand in real time and shows two synchronized views: the live camera with your drawing on top, and the drawing alone on a black canvas.
 
-<!-- Demo: save a recording as docs/demo.gif, then replace this comment with:
-![Drawing in the air with PinchPaint](docs/demo.gif)
--->
+![Drawing a stick figure in the air by pinching two fingers](docs/demo.gif)
 
 ## Features
 
